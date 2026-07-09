@@ -1,0 +1,221 @@
+<!--
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title}">NoteNest</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script>
+        (function(){
+            var KEY='nn_theme', t=null;
+            try{ t = localStorage.getItem(KEY);}catch(e){}
+            if(!t){
+                try{
+                    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+                }catch(_){ t='light'; }
+            }
+            document.documentElement.setAttribute('data-theme', t || 'light');
+        })();
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+
+<body th:fragment="navbar">
+<nav class="navbar" role="navigation" aria-label="Üst menü">
+    <div class="container">
+        <div class="d-flex w-100 align-items-center justify-content-between gap-3">
+            <a class="brand" th:href="@{/home}" aria-label="Ana sayfa">
+                <span class="brand-badge"><i class="bi bi-journal-check"></i></span>
+                <span>NoteNest</span>
+            </a>
+
+
+            <div class="top-actions d-none d-md-flex align-items-center gap-2 ms-auto">
+                <a th:href="@{/notes/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i><span>Yeni Not</span>
+                </a>
+                <a th:href="@{/checklists/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-check2-square me-1"></i><span>Yeni Checklist</span>
+                </a>
+                <a th:href="@{/groups/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-people me-1"></i><span>Yeni Grup</span>
+                </a>
+
+                <button id="themeToggle" class="btn btn-outline-primary btn-sm" type="button" aria-pressed="false" aria-label="Tema değiştir" data-bs-toggle="tooltip" title="Tema değiştir (T)">
+                    <i class="bi bi-moon" data-icon="theme"></i>
+                </button>
+
+                <a th:href="@{/profile}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-person-circle me-1"></i><span>Profilim</span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="mb-0">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i><span>Çıkış</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="d-flex d-md-none align-items-center gap-2 ms-auto">
+                <button id="themeToggleSm" class="btn btn-outline-primary btn-sm" type="button" aria-pressed="false" aria-label="Tema değiştir">
+                    <i class="bi bi-moon" data-icon="theme"></i>
+                </button>
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menü">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end p-2" style="min-width: 220px;">
+                        <li class="mb-2">
+                            <a th:href="@{/notes/new}" class="btn btn-outline-primary w-100 btn-sm mb-1">
+                                <i class="bi bi-plus-circle me-1"></i> <span>Yeni Not</span>
+                            </a>
+                            <a th:href="@{/groups/new}" class="btn btn-outline-primary w-100 btn-sm mb-1">
+                                <i class="bi bi-people me-1"></i> <span>Yeni Grup</span>
+                            </a>
+                            <a th:href="@{/checklists/new}" class="btn btn-outline-primary w-100 btn-sm">
+                                <i class="bi bi-check2-square me-1"></i> <span>Yeni Checklist</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person-circle me-2"></i><span>Profilim</span></a></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="px-3 py-2">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+                                <button type="submit" class="btn btn-primary w-100 btn-sm">
+                                    <i class="bi bi-box-arrow-right me-1"></i> <span>Çıkış</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</nav>
+</body>
+
+<footer th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/app.js}"></script>
+</footer>
+</html>
+
+-->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title} ?: 'NoteNest'">NoteNest</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Tema: CSS yüklenmeden önce uygula (FOUC engelle) -->
+    <script>
+        (function(){
+            var KEY='nn_theme', t=null;
+            try{ t = localStorage.getItem(KEY);}catch(e){}
+            if(!t){
+                try{ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
+                catch(_){ t='light'; }
+            }
+            document.documentElement.setAttribute('data-theme', t || 'light');
+        })();
+    </script>
+
+    <!-- Bootstrap & Icons & Styles -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/style.css}" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav th:fragment="navbar" class="navbar" role="navigation" aria-label="Üst menü">
+    <div class="container">
+        <div class="d-flex w-100 align-items-center justify-content-between gap-3">
+            <a class="brand" th:href="@{/home}" aria-label="Ana sayfa">
+                <span class="brand-badge"><i class="bi bi-journal-check"></i></span>
+                <span>NoteNest</span>
+            </a>
+
+            <div class="top-actions d-none d-md-flex align-items-center gap-2 ms-auto">
+                <a th:href="@{/notes/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i><span>Yeni Not</span>
+                </a>
+                <a th:href="@{/checklists/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-check2-square me-1"></i><span>Yeni Checklist</span>
+                </a>
+                <a th:href="@{/groups/new}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-people me-1"></i><span>Yeni Grup</span>
+                </a>
+
+                <!-- Tema anahtarı (ikonlar JS ile senkron) -->
+                <button id="themeToggle" class="btn btn-outline-primary btn-sm" type="button"
+                        aria-pressed="false" aria-label="Tema değiştir" data-bs-toggle="tooltip" title="Tema değiştir (T)">
+                    <i class="bi bi-moon" data-icon="theme"></i>
+                </button>
+
+                <a th:href="@{/profile}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-person-circle me-1"></i><span>Profilim</span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="mb-0">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i><span>Çıkış</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Mobil -->
+            <div class="d-flex d-md-none align-items-center gap-2 ms-auto">
+                <button id="themeToggleSm" class="btn btn-outline-primary btn-sm" type="button"
+                        aria-pressed="false" aria-label="Tema değiştir">
+                    <i class="bi bi-moon" data-icon="theme"></i>
+                </button>
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menü">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end p-2" style="min-width: 220px;">
+                        <li class="mb-2">
+                            <a th:href="@{/notes/new}" class="btn btn-outline-primary w-100 btn-sm mb-1">
+                                <i class="bi bi-plus-circle me-1"></i> <span>Yeni Not</span>
+                            </a>
+                            <a th:href="@{/groups/new}" class="btn btn-outline-primary w-100 btn-sm mb-1">
+                                <i class="bi bi-people me-1"></i> <span>Yeni Grup</span>
+                            </a>
+                            <a th:href="@{/checklists/new}" class="btn btn-outline-primary w-100 btn-sm">
+                                <i class="bi bi-check2-square me-1"></i> <span>Yeni Checklist</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person-circle me-2"></i><span>Profilim</span></a></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="px-3 py-2">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+                                <button type="submit" class="btn btn-primary w-100 btn-sm">
+                                    <i class="bi bi-box-arrow-right me-1"></i> <span>Çıkış</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</nav>
+
+<!-- SCRIPTS -->
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/app.js}"></script>
+</div>
+
+</body>
+</html>

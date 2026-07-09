@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Checklistlerim')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container">
+        <section class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+            <div>
+                <h1 class="mb-1">Checklistlerim</h1>
+                <div class="text-muted">Tüm checklist’lerini görüntüle, düzenle veya sil.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/home}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-house"></i> <span class="ms-1">Ana Sayfa</span>
+                </a>
+                <a th:href="@{/checklists/new}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-plus-circle"></i> <span class="ms-1">Yeni Checklist</span>
+                </a>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <section th:if="${checklists == null or #lists.isEmpty(checklists)}" class="text-center py-5">
+            <h5 class="mb-2">Henüz checklist yok</h5>
+            <p class="text-muted mb-4">Hızlıca ilk checklist’ini oluşturabilirsin.</p>
+            <a th:href="@{/checklists/new}" class="btn btn-primary rounded-pill btn-pill">
+                <i class="bi bi-plus-circle"></i> <span class="ms-1">İlk Checklistimi Oluştur</span>
+            </a>
+        </section>
+
+        <section th:if="${checklists != null and !#lists.isEmpty(checklists)}">
+            <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3">
+                <div class="col" th:each="cl : ${checklists}">
+                    <div class="card h-100 shadow-sm rounded-4 position-relative">
+
+                        <div class="position-absolute top-0 end-0 mt-2 me-2">
+              <span class="badge text-bg-light d-inline-flex align-items-center gap-1">
+                <i class="bi bi-check2-square"></i>
+                <span class="js-completed" th:text="${cl.completedCount}">0</span> /
+                <span class="js-total" th:text="${cl.items.size()}">0</span>
+              </span>
+                        </div>
+
+                        <div class="card-body">
+                            <h5 class="card-title mb-2" th:text="${cl.title}">Checklist Başlığı</h5>
+                            <p class="card-text text-muted mb-2"
+                               th:text="${#strings.abbreviate(#strings.defaultString(cl.description,''), 180)}">
+                                Kısa açıklama önizleme…
+                            </p>
+
+                            <div class="checklist-items">
+                                <ul class="list-unstyled mb-0">
+                                    <li th:each="it : ${cl.items}"
+                                        class="d-flex align-items-center gap-2 py-1 js-item"
+                                        th:attr="data-item-id=${it.id}"
+                                        th:classappend="${it.completed} ? ' js-completed' : ''">
+                                        <button type="button" class="btn btn-link p-0 border-0 js-toggle" title="Tamamla/Geri al">
+                                            <i class="bi" th:classappend="${it.completed} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                                        </button>
+                                        <span class="js-toggle-area"
+                                              th:text="${it.text}"
+                                              th:classappend="${it.completed} ? ' text-decoration-line-through text-muted' : ''">Madde</span>
+                                        <button type="button" class="btn btn-link text-danger p-0 border-0 ms-auto js-delete-item" title="Sil">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-transparent border-0 d-flex justify-content-end gap-2">
+                            <a th:href="@{/checklists/edit/{id}(id=${cl.id})}" class="btn btn-outline-primary btn-sm rounded-pill btn-pill">
+                                <i class="bi bi-pencil"></i> <span class="ms-1">Düzenle</span>
+                            </a>
+                            <form th:action="@{/checklists/delete/{id}(id=${cl.id})}" method="post"
+                                  onsubmit="return confirm('Bu checklist’i silmek istediğinize emin misiniz?');" class="d-inline">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill btn-pill">
+                                    <i class="bi bi-trash"></i> <span class="ms-1">Sil</span>
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+
+<style>
+    .checklist-items { max-height: 150px; overflow-y: auto; padding-right: 4px; }
+    .checklist-items::-webkit-scrollbar { width: 6px; }
+    .checklist-items::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.2); border-radius: 3px; }
+    .btn.btn-link.js-toggle { text-decoration: none; }
+    .js-toggle-area { cursor: pointer; }
+</style>
+
+<script th:inline="javascript">
+    function csrfHeaders(){
+        const tokenMeta  = document.querySelector('meta[name="_csrf"]');
+        const headerMeta = document.querySelector('meta[name="_csrf_header"]');
+        const headerName = headerMeta ? headerMeta.content : /*[[${_csrf?.headerName}]]*/ 'X-CSRF-TOKEN';
+        const token      = tokenMeta ? tokenMeta.content : /*[[${_csrf?.token}]]*/ '';
+        return token ? { [headerName]: token } : {};
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.checklist-items').forEach(container => {
+            // Toggle
+            container.addEventListener('click', async (e) => {
+                const toggler = e.target.closest('.js-toggle, .js-toggle-area');
+                if (!toggler) return;
+
+                const li = e.target.closest('.js-item');
+                const itemId = li?.dataset?.itemId; if (!itemId) return;
+
+                const res = await fetch(`/checklists/items/${itemId}/toggle`, {
+                    method: 'PATCH',
+                    headers: { ...csrfHeaders() }
+                });
+                if (!res.ok) return;
+                const state = await res.text();
+
+                const icon = li.querySelector('.js-toggle i.bi') || li.querySelector('i.bi');
+                const textEl = li.querySelector('.js-toggle-area') || li.querySelector('span');
+                const card = li.closest('.card');
+                const badgeCompleted = card.querySelector('.js-completed');
+                let completed = parseInt(badgeCompleted.textContent || '0', 10);
+
+                if (state === 'completed') {
+                    li.classList.add('js-completed');
+                    icon.className = 'bi bi-check-circle-fill text-success';
+                    textEl.classList.add('text-decoration-line-through','text-muted');
+                    completed++;
+                } else {
+                    li.classList.remove('js-completed');
+                    icon.className = 'bi bi-circle text-muted';
+                    textEl.classList.remove('text-decoration-line-through','text-muted');
+                    completed--;
+                }
+                badgeCompleted.textContent = String(completed);
+            });
+
+            // Delete
+            container.addEventListener('click', async (e) => {
+                const del = e.target.closest('.js-delete-item');
+                if (!del) return;
+
+                const li = e.target.closest('.js-item');
+                const itemId = li?.dataset?.itemId; if (!itemId) return;
+                if (!confirm('Bu maddeyi silmek istiyor musun?')) return;
+
+                const res = await fetch(`/checklists/items/${itemId}`, {
+                    method: 'DELETE',
+                    headers: { ...csrfHeaders() }
+                });
+                if (!res.ok && res.status !== 204) return;
+
+                const card = li.closest('.card');
+                const badgeCompleted = card.querySelector('.js-completed');
+                const badgeTotal = card.querySelector('.js-total');
+                let completed = parseInt(badgeCompleted.textContent || '0', 10);
+                let total = parseInt(badgeTotal.textContent || '0', 10);
+                if (li.classList.contains('js-completed')) completed = Math.max(0, completed - 1);
+                total = Math.max(0, total - 1);
+                badgeCompleted.textContent = String(completed);
+                badgeTotal.textContent = String(total);
+
+                li.remove();
+            });
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light"
+      th:with="pageTitle=${(checklist != null and checklist.id != null) ? 'NoteNest | Checklist Düzenle' : 'NoteNest | Yeni Checklist'}">
+<head th:replace="~{fragments :: head(${pageTitle})}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+  <div class="container">
+    <!-- Başlık + Aksiyonlar -->
+    <section class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="mb-1"
+            th:text="${(checklist != null and checklist.id != null) ? 'Checklist Düzenle' : 'Yeni Checklist'}">
+          Checklist Formu
+        </h1>
+        <div class="text-muted">Başlık, açıklama ve maddeleri gir; tamamlananları işaretleyip kaydet.</div>
+      </div>
+      <div class="d-flex gap-2">
+        <a th:href="@{/home}" class="btn btn-outline-primary rounded-pill btn-pill">
+          <i class="bi bi-house"></i> <span class="ms-1">Ana Sayfa</span>
+        </a>
+        <a th:href="${groupId != null} ? @{/groups/notes/{id}(id=${groupId})} : @{/checklists}"
+           class="btn btn-outline-secondary rounded-pill btn-pill">
+          <i class="bi bi-check2-square"></i> <span class="ms-1">Checklistler</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Form Kartı -->
+    <section>
+      <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+          <div class="card shadow-sm rounded-4">
+            <div class="card-body p-4 p-lg-5">
+              <h5 class="mb-4">Checklist Bilgileri</h5>
+
+              <form id="checklistForm"
+                    th:action="${(checklist != null and checklist.id != null)}
+                                ? @{/checklists/edit/{id}(id=${checklist.id})}
+                                : @{/checklists/save}"
+                    th:object="${checklist}" method="post" novalidate>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <!-- 🔹 GRUP bağlamı -->
+                <input type="hidden" name="groupId" th:value="${groupId}"/>
+
+                <!-- Başlık -->
+                <div class="mb-3">
+                  <label class="form-label" for="title">Başlık <span class="text-danger">*</span></label>
+                  <input id="title" type="text" class="form-control" th:field="*{title}"
+                         placeholder="Örn: Yayına Hazırlık Checklist’i" required>
+                </div>
+
+                <!-- Açıklama -->
+                <div class="mb-4">
+                  <label class="form-label" for="desc">Açıklama</label>
+                  <textarea id="desc" class="form-control" th:field="*{description}" rows="3"
+                            placeholder="İsteğe bağlı kısa açıklama"></textarea>
+                </div>
+
+                <!-- Maddeler -->
+                <div class="mb-4">
+                  <label class="form-label">Maddeler <span class="text-danger">*</span></label>
+
+                  <div id="items" class="vstack gap-2">
+                    <!-- Edit: mevcut maddeler -->
+                    <div th:if="${checklist != null and checklist.items != null}"
+                         th:each="it,stat : ${checklist.items}"
+                         class="position-relative d-flex align-items-center gap-2">
+                      <input type="hidden" name="itemIds" th:value="${it.id}">
+                      <!-- unchecked durumda da değer gitsin diye -->
+                      <input type="hidden" name="itemCompleted" value="false">
+
+                      <input type="checkbox" class="form-check-input" name="itemCompleted"
+                             th:id="${'itemCompleted_' + stat.index}"
+                             th:checked="${it.completed}" value="true" title="Tamamlandı">
+                      <label th:for="${'itemCompleted_' + stat.index}" class="visually-hidden">Tamamlandı</label>
+
+                      <input type="text" class="form-control" name="itemContents"
+                             th:id="${'itemContent_' + stat.index}"
+                             th:value="${it.text}" placeholder="Madde" autocomplete="off">
+                      <label th:for="${'itemContent_' + stat.index}" class="visually-hidden">Madde</label>
+
+                      <button type="button"
+                              class="btn btn-sm btn-outline-danger rounded-circle position-absolute top-50 end-0 translate-middle-y me-1"
+                              aria-label="Maddeden çıkar" onclick="removeRow(this)">&times;</button>
+                    </div>
+
+                    <!-- Yeni checklist: 1 boş satır -->
+                    <div th:if="${checklist == null or checklist.items == null or #lists.isEmpty(checklist.items)}"
+                         class="position-relative d-flex align-items-center gap-2">
+                      <input type="hidden" name="itemCompleted" value="false">
+
+                      <input type="checkbox" class="form-check-input" name="itemCompleted"
+                             id="itemCompleted_new0" value="true" title="Tamamlandı">
+                      <label for="itemCompleted_new0" class="visually-hidden">Tamamlandı</label>
+
+                      <input type="text" class="form-control" name="itemContents"
+                             id="itemContent_new0" placeholder="Madde" autocomplete="off">
+                      <label for="itemContent_new0" class="visually-hidden">Madde</label>
+
+                      <button type="button"
+                              class="btn btn-sm btn-outline-danger rounded-circle position-absolute top-50 end-0 translate-middle-y me-1"
+                              aria-label="Maddeden çıkar" onclick="removeRow(this)">&times;</button>
+                    </div>
+                  </div>
+
+                  <button type="button" class="btn btn-outline-primary btn-sm rounded-pill btn-pill mt-2" id="addRowBtn">
+                    <i class="bi bi-plus-circle"></i> <span class="ms-1">Madde ekle</span>
+                  </button>
+
+                  <div id="itemsError" class="text-danger small mt-2 d-none">En az bir madde girmelisin.</div>
+                  <div class="form-text">Boş satırlar kaydedilmez.</div>
+                </div>
+
+                <!-- Butonlar -->
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                  <a th:href="${groupId != null} ? @{/groups/notes/{id}(id=${groupId})} : @{/checklists}"
+                     class="btn btn-outline-secondary rounded-pill btn-pill">
+                    <i class="bi bi-arrow-left"></i> <span class="ms-1">Vazgeç</span>
+                  </a>
+                  <button type="submit" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-check2-circle"></i> <span class="ms-1">Kaydet</span>
+                  </button>
+                </div>
+              </form>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+
+<script th:inline="javascript">
+  // Satır ekle
+  document.getElementById('addRowBtn')?.addEventListener('click', function () {
+    const container = document.getElementById('items');
+    const idx = container.children.length;
+    const row = document.createElement('div');
+    row.className = 'position-relative d-flex align-items-center gap-2';
+    row.innerHTML = `
+      <input type="hidden" name="itemCompleted" value="false">
+      <input type="checkbox" class="form-check-input" name="itemCompleted" id="itemCompleted_new${idx}" value="true" title="Tamamlandı">
+      <label for="itemCompleted_new${idx}" class="visually-hidden">Tamamlandı</label>
+
+      <input type="text" class="form-control" name="itemContents" id="itemContent_new${idx}" placeholder="Madde" autocomplete="off">
+      <label for="itemContent_new${idx}" class="visually-hidden">Madde</label>
+
+      <button type="button" class="btn btn-sm btn-outline-danger rounded-circle position-absolute top-50 end-0 translate-middle-y me-1"
+              aria-label="Maddeden çıkar" onclick="removeRow(this)">&times;</button>
+    `;
+    container.appendChild(row);
+  });
+
+  // Satır kaldır (persist edilmiş satırları boşalt + gizle)
+  function removeRow(btn) {
+    const row = btn.closest('.position-relative');
+    if (!row) return;
+
+    const idInput   = row.querySelector('input[name="itemIds"]');
+    const textInput = row.querySelector('input[name="itemContents"]');
+    const checkBox  = row.querySelector('input[type="checkbox"][name="itemCompleted"]');
+
+    if (idInput) {
+      if (textInput) textInput.value = '';
+      if (checkBox) { checkBox.checked = false; checkBox.disabled = true; }
+      row.style.display = 'none';
+    } else {
+      const container = document.getElementById('items');
+      if (container.children.length > 1) row.remove();
+      else if (textInput) textInput.value = '';
+    }
+  }
+
+  // En az 1 madde kuralı – gizlenmiş satırları sayma
+  document.getElementById('checklistForm')?.addEventListener('submit', function (e) {
+    const inputs = Array.from(document.querySelectorAll('input[name="itemContents"]'))
+            .filter(el => el.offsetParent !== null);
+    const filled = inputs.map(i => (i.value || '').trim()).filter(v => v.length > 0);
+    const error = document.getElementById('itemsError');
+
+    if (filled.length === 0) {
+      error.classList.remove('d-none');
+      const first = inputs[0]; if (first){ first.classList.add('is-invalid'); first.focus(); }
+      const clearOnce = () => {
+        error.classList.add('d-none');
+        inputs.forEach(x => x.classList.remove('is-invalid'));
+        first?.removeEventListener('input', clearOnce);
+      };
+      first?.addEventListener('input', clearOnce);
+      e.preventDefault();
+    } else {
+      error.classList.add('d-none');
+      inputs.forEach(x => x.classList.remove('is-invalid'));
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Grup Daveti')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container">
+        <!-- Başlık -->
+        <section class="text-center mb-4">
+            <h1 class="mb-1" th:text="${group.name}">Grup Adı</h1>
+            <p class="text-muted mb-2" th:text="${group.description}">Grup açıklaması buraya gelecek</p>
+            <p class="fw-semibold">Oluşturan: <span th:text="${group.createdBy.username}">Kullanıcı</span></p>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Davet Kartı -->
+        <section class="d-flex justify-content-center">
+            <div class="card shadow-sm rounded-4 p-4 text-center" style="max-width: 500px; width: 100%;">
+                <form th:action="@{/groups/join}" method="post">
+                    <input type="hidden" name="groupId" th:value="${group.id}"/>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <!-- ✅ Outline butonlar -->
+                        <button type="submit" class="btn btn-outline-primary rounded-pill btn-pill">
+                            <i class="bi bi-check-circle"></i> <span class="ms-1">Gruba Katıl</span>
+                        </button>
+                        <a th:href="@{/groups}" class="btn btn-outline-secondary rounded-pill btn-pill">
+                            <i class="bi bi-x-circle"></i> <span class="ms-1">Reddet</span>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

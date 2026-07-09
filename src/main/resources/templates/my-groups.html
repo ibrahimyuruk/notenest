@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Gruplarım')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container">
+        <!-- Başlık + Aksiyonlar -->
+        <section class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+            <div>
+                <h1 class="mb-1">Gruplarım</h1>
+                <div class="text-muted">Üye olduğun tüm grupları buradan yönet.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/home}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-house"></i> <span class="ms-1">Ana Sayfa</span>
+                </a>
+                <a th:href="@{/groups/new}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-plus-circle"></i> <span class="ms-1">Grup Ekle</span>
+                </a>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Boş durum -->
+        <section th:if="${groups == null or #lists.isEmpty(groups)}" class="text-center py-5">
+            <h5 class="mb-2">Hiç grubun yok</h5>
+            <p class="text-muted mb-4">İlk grubunu oluşturarak ekipçe notlarını yönetin.</p>
+            <a th:href="@{/groups/new}" class="btn btn-primary rounded-pill btn-pill">
+                <i class="bi bi-plus-circle"></i> <span class="ms-1">İlk Grubumu Oluştur</span>
+            </a>
+        </section>
+
+        <!-- Grup kartları -->
+        <section th:if="${groups != null and !#lists.isEmpty(groups)}">
+            <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3">
+                <div class="col" th:each="group : ${groups}">
+                    <div class="card h-100 shadow-sm rounded-4 position-relative">
+
+                        <!-- Üye/Admin rozetleri -->
+                        <div class="position-absolute top-0 end-0 mt-2 me-2 d-flex gap-2">
+              <span class="badge text-bg-light d-inline-flex align-items-center gap-1">
+                <i class="bi bi-people"></i>
+                <span th:text="${group.members.size()}">0</span>
+              </span>
+                            <span class="badge text-bg-light d-inline-flex align-items-center gap-1" data-bs-toggle="tooltip" title="Admin sayısı">
+                <i class="bi bi-shield-lock"></i>
+                <span th:text="${group.admins.size()}">0</span>
+              </span>
+                        </div>
+
+                        <div class="card-body">
+                            <h5 class="card-title mb-1" th:text="${group.name}">Grup Adı</h5>
+                            <p class="card-text text-muted mb-0"
+                               th:text="${#strings.abbreviate(#strings.defaultString(group.description,''),160)}">
+                                Grup açıklaması kısa önizleme…
+                            </p>
+                        </div>
+
+                        <div class="card-footer bg-transparent border-0 d-flex justify-content-end gap-2">
+                            <a th:if="${group.isAdmin(currentUser)}"
+                               th:href="@{/groups/edit/{id}(id=${group.id})}"
+                               class="btn btn-warning btn-sm rounded-pill btn-pill">
+                                <i class="bi bi-pencil-square"></i><span class="ms-1">Düzenle</span>
+                            </a>
+                            <a th:href="@{/groups/notes/{id}(id=${group.id})}"
+                               class="btn btn-outline-primary btn-sm rounded-pill btn-pill">
+                                <i class="bi bi-eye"></i><span class="ms-1">Görüntüle</span>
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+    });
+</script>
+
+</body>
+</html>

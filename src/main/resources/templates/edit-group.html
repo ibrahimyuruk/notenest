@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Grup Düzenle')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container" style="max-width:720px">
+        <h1 class="mb-3">Grubu Düzenle</h1>
+
+        <!-- Flash mesaj -->
+        <div th:if="${param.success}" class="alert alert-success">[[${param.success}]]</div>
+        <div th:if="${param.error}" class="alert alert-danger">[[${param.error}]]</div>
+
+        <div class="card rounded-4 shadow-sm">
+            <div class="card-body">
+                <form th:action="@{/groups/edit/{id}(id=${group.id})}" th:object="${group}" method="post" class="vstack gap-3">
+                    <input type="hidden" th:field="*{id}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}"/>
+
+                    <div>
+                        <label class="form-label">Grup Adı <span class="text-danger">*</span></label>
+                        <input class="form-control" th:field="*{name}" required maxlength="120" placeholder="Örn: Backend Ekibi">
+                    </div>
+
+                    <div>
+                        <label class="form-label">Açıklama</label>
+                        <textarea class="form-control" th:field="*{description}" rows="4" maxlength="500" placeholder="Grubun amacı, kuralları vb."></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a th:href="@{/groups}" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+</body>
+</html>

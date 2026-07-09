@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Yeni Grup Oluştur')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container">
+        <!-- Başlık + Aksiyonlar -->
+        <section class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+            <div>
+                <h1 class="mb-1">Yeni Grup Oluştur</h1>
+                <div class="text-muted">Grup adını, açıklamasını ve davet etmek istediğin üyeleri ekle.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/home}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-house"></i> <span class="ms-1">Ana Sayfa</span>
+                </a>
+                <a th:href="@{/groups}" class="btn btn-outline-secondary rounded-pill btn-pill">
+                    <i class="bi bi-people"></i> <span class="ms-1">Gruplarım</span>
+                </a>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Form Kartı -->
+        <section>
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-8">
+                    <div class="card shadow-sm rounded-4">
+                        <div class="card-body p-4 p-lg-5">
+                            <h5 class="mb-4">Grup Bilgileri</h5>
+
+                            <!-- Kendi JS kontrolümüz için novalidate -->
+                            <form id="createGroupForm" th:action="@{/groups/new}" th:object="${group}" method="post" novalidate>
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                <!-- Grup Adı -->
+                                <div class="mb-3">
+                                    <label for="name" class="form-label">Grup Adı <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="name"
+                                           th:field="*{name}" placeholder="Örn: Backend Ekibi" required>
+                                    <div class="form-text">Kısa ve anlaşılır bir ad seçin.</div>
+                                </div>
+
+                                <!-- Açıklama -->
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Açıklama <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="description"
+                                              th:field="*{description}" rows="3"
+                                              placeholder="Grubun amacı ve kapsamı hakkında kısa bir açıklama yazın."
+                                              required></textarea>
+                                    <div class="form-text">Maksimum 300–400 karakter önerilir.</div>
+                                </div>
+
+                                <!-- Üye E-posta Adresleri (dinamik, en az 1 zorunlu) -->
+                                <div class="mb-4">
+                                    <label class="form-label">Üye E-posta Adresleri <span class="text-danger">*</span></label>
+                                    <div id="emailFields" class="d-grid gap-2">
+                                        <!-- İlk satır (silinemez) -->
+                                        <div class="position-relative">
+                                            <input type="email" name="memberEmails" class="form-control"
+                                                   placeholder="ornek@mail.com" autocomplete="off">
+                                        </div>
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm rounded-pill btn-pill mt-2"
+                                            id="addEmailBtn">
+                                        <i class="bi bi-plus-circle"></i> <span class="ms-1">Yeni mail ekle</span>
+                                    </button>
+
+                                    <!-- Uyarı: varsayılan olarak gizli -->
+                                    <div id="emailError" class="text-danger small mt-2 d-none">
+                                        En az bir geçerli e-posta adresi girmelisin.
+                                    </div>
+
+                                    <div class="form-text">Birden fazla e-posta ekleyebilirsin. Boş satırlar görmezden gelinir.</div>
+                                </div>
+
+                                <!-- Butonlar -->
+                                <div class="d-flex justify-content-between flex-wrap gap-2">
+                                    <a th:href="@{/groups}" class="btn btn-outline-secondary rounded-pill btn-pill">
+                                        <i class="bi bi-arrow-left"></i> <span class="ms-1">Vazgeç</span>
+                                    </a>
+                                    <button type="submit" class="btn btn-outline-primary rounded-pill btn-pill">
+                                        <i class="bi bi-check2-circle"></i> <span class="ms-1">Grubu Oluştur</span>
+                                    </button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+<script th:inline="javascript">
+    // Dinamik e-posta alanı ekle/kaldır
+    document.getElementById('addEmailBtn')?.addEventListener('click', function () {
+        const container = document.getElementById('emailFields');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'position-relative';
+        wrapper.innerHTML = `
+      <input type="email" name="memberEmails" class="form-control" placeholder="başka@mail.com" autocomplete="off">
+      <button type="button"
+              class="btn btn-sm btn-outline-danger rounded-circle position-absolute top-50 end-0 translate-middle-y me-1"
+              aria-label="E-postayı kaldır"
+              onclick="removeEmailField(this)">
+        &times;
+      </button>
+    `;
+        container.appendChild(wrapper);
+    });
+
+    function removeEmailField(btn) {
+        const wrapper = btn.closest('.position-relative');
+        if (!wrapper) return;
+        const container = document.getElementById('emailFields');
+        if (container.children.length > 1) {
+            wrapper.remove();
+        }
+    }
+
+    // Sadece "Grubu Oluştur" denenince uyarı göster
+    document.getElementById('createGroupForm')?.addEventListener('submit', function (e) {
+        const emailInputs = Array.from(document.querySelectorAll('input[name="memberEmails"]'));
+        const emailError  = document.getElementById('emailError');
+
+        // Dolu e-postalar
+        const filled = emailInputs.map(i => i.value.trim()).filter(v => v.length > 0);
+
+        // 1) En az bir tane dolu mu?
+        if (filled.length === 0) {
+            emailError.classList.remove('d-none');                // uyarıyı sadece şimdi göster
+            emailInputs[0].classList.add('is-invalid');           // görsel uyarı
+            emailInputs[0].focus();
+            // Kullanıcı yazmaya başlayınca uyarıyı gizle
+            const hideOnce = () => {
+                emailError.classList.add('d-none');
+                emailInputs.forEach(i => i.classList.remove('is-invalid'));
+                emailInputs[0].removeEventListener('input', hideOnce);
+            };
+            emailInputs[0].addEventListener('input', hideOnce);
+            e.preventDefault();
+            return;
+        }
+
+        // 2) Dolu olanların formatı geçerli mi?
+        for (const input of emailInputs) {
+            if (input.value.trim().length > 0 && !input.checkValidity()) {
+                emailError.classList.add('d-none');                 // "en az 1" hatasını gizle
+                input.classList.add('is-invalid');
+                input.reportValidity();                              // tarayıcı mesajı
+                // Kullanıcı düzeltince sınıfı kaldır
+                const clearInvalid = () => { input.classList.remove('is-invalid'); input.removeEventListener('input', clearInvalid); };
+                input.addEventListener('input', clearInvalid);
+                e.preventDefault();
+                return;
+            }
+        }
+
+        // Her şey yolunda → uyarıları kapat
+        emailError.classList.add('d-none');
+        emailInputs.forEach(i => i.classList.remove('is-invalid'));
+    });
+</script>
+</body>
+</html>

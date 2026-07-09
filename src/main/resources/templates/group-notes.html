@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr" data-theme="light">
+<head th:replace="~{fragments :: head('NoteNest | Grup Notları')}"></head>
+<body>
+<div th:replace="~{fragments :: navbar}"></div>
+
+<main class="page">
+    <div class="container">
+        <!-- Başlık + Aksiyonlar -->
+        <section class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+            <div>
+                <h1 class="mb-1" th:text="${group.name}">Grup Adı</h1>
+                <div class="text-muted" th:text="${group.description}">Grup açıklaması burada görünecek.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/groups}" class="btn btn-outline-secondary rounded-pill btn-pill">
+                    <i class="bi bi-arrow-left"></i> <span class="ms-1">Geri Dön</span>
+                </a>
+                <a th:href="@{/groups/notes/new/{id}(id=${group.id})}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-plus-circle"></i> <span class="ms-1">Yeni Grup Notu</span>
+                </a>
+                <!-- 🔹 Yeni Grup Checklist butonu -->
+                <a th:href="@{/checklists/new(group=${group.id})}" class="btn btn-outline-primary rounded-pill btn-pill">
+                    <i class="bi bi-check2-square"></i> <span class="ms-1">Yeni Grup Checklist</span>
+                </a>
+                <button type="button" class="btn btn-outline-info rounded-pill btn-pill" data-bs-toggle="modal" data-bs-target="#membersModal">
+                    <i class="bi bi-people"></i> <span class="ms-1">Üyeler</span>
+                </button>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Grup Notları -->
+        <section class="mb-4">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+                <div class="col" th:each="note : ${group.groupNotes}">
+                    <div class="card h-100 shadow-sm rounded-4">
+                        <div class="card-body">
+                            <h5 th:text="${note.title}">Not Başlığı</h5>
+                            <p class="text-muted" th:text="${note.content}">Not içeriği burada görünecek.</p>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 d-flex justify-content-end gap-2">
+                            <a th:href="@{/groups/notes/edit/{id}(id=${note.id})}" class="btn btn-outline-primary btn-sm rounded-pill btn-pill">
+                                <i class="bi bi-pencil"></i> <span class="ms-1">Düzenle</span>
+                            </a>
+                            <form th:action="@{/groups/notes/delete/{id}(id=${note.id})}" method="post"
+                                  onsubmit="return confirm('Bu grup notunu silmek istediğinize emin misiniz?');">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill btn-pill">
+                                    <i class="bi bi-trash"></i> <span class="ms-1">Sil</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- === Grup Checklistleri === -->
+        <h5 class="mb-3">Grup Checklistleri</h5>
+
+        <section th:if="${groupChecklists == null or #lists.isEmpty(groupChecklists)}" class="text-muted">
+            Bu grupta henüz checklist yok.
+        </section>
+
+        <section th:if="${groupChecklists != null and !#lists.isEmpty(groupChecklists)}">
+            <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3">
+                <div class="col" th:each="cl : ${groupChecklists}">
+                    <div class="card h-100 shadow-sm rounded-4 position-relative">
+
+                        <!-- Rozet -->
+                        <div class="position-absolute top-0 end-0 mt-2 me-2">
+              <span class="badge text-bg-light d-inline-flex align-items-center gap-1">
+                <i class="bi bi-check2-square"></i>
+                <span class="js-completed" th:text="${cl.completedCount}">0</span> /
+                <span class="js-total" th:text="${cl.items.size()}">0</span>
+              </span>
+                        </div>
+
+                        <div class="card-body">
+                            <h6 class="card-title mb-2" th:text="${cl.title}">Başlık</h6>
+                            <p class="card-text text-muted mb-2"
+                               th:text="${#strings.abbreviate(#strings.defaultString(cl.description,''), 160)}">Açıklama</p>
+
+                            <div class="checklist-items">
+                                <ul class="list-unstyled mb-0">
+                                    <li th:each="it : ${cl.items}"
+                                        class="d-flex align-items-center gap-2 py-1 js-item"
+                                        th:attr="data-item-id=${it.id}"
+                                        th:classappend="${it.completed} ? ' js-completed' : ''">
+                                        <button type="button" class="btn btn-link p-0 border-0 js-toggle" title="Tamamla/Geri al">
+                                            <i class="bi" th:classappend="${it.completed} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                                        </button>
+                                        <span class="js-toggle-area"
+                                              th:text="${it.text}"
+                                              th:classappend="${it.completed} ? ' text-decoration-line-through text-muted' : ''">Madde</span>
+                                        <button type="button" class="btn btn-link text-danger p-0 border-0 ms-auto js-delete-item" title="Sil">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-transparent border-0 d-flex justify-content-end gap-2">
+                            <a th:href="@{/checklists/edit/{id}(id=${cl.id})}" class="btn btn-outline-primary btn-sm btn-pill">
+                                <i class="bi bi-pencil"></i> <span class="ms-1">Düzenle</span>
+                            </a>
+                            <form th:action="@{/checklists/delete/{id}(id=${cl.id})}" method="post"
+                                  onsubmit="return confirm('Bu checklist’i silmek istiyor musunuz?')" class="d-inline">
+                                <input type="hidden" name="groupId" th:value="${group.id}"/>
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm btn-pill">
+                                    <i class="bi bi-trash"></i> <span class="ms-1">Sil</span>
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<!-- Üye Listesi Modal (değişmedi) -->
+<div class="modal fade" id="membersModal" tabindex="-1" aria-labelledby="membersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="membersModalLabel"><i class="bi bi-people me-2"></i> Grup Üyeleri</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3" th:if="${isAdmin}">
+                    <label class="form-label">Yeni Üye E-posta:</label>
+                    <div class="input-group">
+                        <input type="email" id="newMemberEmail" class="form-control" placeholder="eposta@example.com">
+                        <button type="button" class="btn btn-outline-success" id="addMemberBtn">
+                            <i class="bi bi-person-plus-fill"></i> Davet Et
+                        </button>
+                    </div>
+                </div>
+                <ul class="list-group list-group-flush" id="membersList">
+                    <li class="list-group-item d-flex justify-content-between align-items-center"
+                        th:each="member : ${group.members}"
+                        th:attr="data-user-id=${member.id}">
+                        <div>
+                            <span th:text="${member.username}" class="fw-semibold">Kullanıcı Adı</span>
+                            <small class="text-secondary role-label d-block" th:text="${#lists.contains(group.admins, member) ? 'Admin' : 'Kullanıcı'}"></small>
+                        </div>
+                        <div>
+                            <button th:if="${member.id == currentUser.id}" type="button"
+                                    class="btn btn-outline-danger btn-sm rounded-pill btn-pill remove-member-btn">
+                                <i class="bi bi-person-x"></i> Gruptan Ayrıl
+                            </button>
+                            <div th:if="${isAdmin} and ${member.id != currentUser.id}">
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill btn-pill remove-member-btn me-1">
+                                    <i class="bi bi-person-x"></i> Çıkar
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill btn-pill make-admin-btn"
+                                        th:if="${!#lists.contains(group.admins, member)}">
+                                    <i class="bi bi-shield-plus"></i> Admin Yap
+                                </button>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            <div class="modal-footer d-flex justify-content-between w-100">
+                <form th:if="${isAdmin}" th:action="@{/groups/delete/{id}(id=${group.id})}" method="post"
+                      onsubmit="return confirm('Bu grubu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.');">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill btn-pill">
+                        <i class="bi bi-trash3"></i> Grubu Sil
+                    </button>
+                </form>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill btn-pill" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Meta -->
+<meta name="group-id" th:content="${group.id}"/>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<meta name="current-user-id" th:content="${currentUser.id}"/>
+
+<footer th:replace="~{fragments :: scripts}"></footer>
+
+<style>
+    .checklist-items { max-height: 150px; overflow-y:auto; padding-right:4px }
+    .btn.btn-link.js-toggle { text-decoration:none }
+    .js-toggle-area { cursor:pointer }
+</style>
+
+<script th:inline="javascript">
+    function csrfHeaders(){
+        const tokenMeta  = document.querySelector('meta[name="_csrf"]');
+        const headerMeta = document.querySelector('meta[name="_csrf_header"]');
+        const headerName = headerMeta ? headerMeta.content : /*[[${_csrf?.headerName}]]*/ 'X-CSRF-TOKEN';
+        const token      = tokenMeta ? tokenMeta.content : /*[[${_csrf?.token}]]*/ '';
+        return token ? { [headerName]: token } : {};
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Üye işlemleri (senin mevcut JS'in aynen korunuyor)
+        const currentUserId = document.querySelector('meta[name="current-user-id"]').content;
+        const membersList = document.getElementById("membersList");
+        const groupId = document.querySelector('meta[name="group-id"]').content;
+        const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+
+        membersList?.addEventListener("click", async (e) => {
+            const li = e.target.closest("li"); if (!li) return;
+            const userId = li.getAttribute("data-user-id");
+            const removeBtn = e.target.closest(".remove-member-btn");
+            const adminBtn = e.target.closest(".make-admin-btn");
+
+            if (removeBtn) {
+                const isSelf = userId === currentUserId;
+                const ok = confirm(isSelf ? "Gruptan ayrılmak istiyor musunuz?" : "Bu üyeyi çıkarmak istiyor musunuz?");
+                if (!ok) return;
+
+                try {
+                    const res = await fetch("/groups/members/remove", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+                        body: JSON.stringify({ groupId, userId })
+                    });
+                    if (!res.ok) throw new Error();
+                    if (isSelf) window.location.href = "/groups"; else li.remove();
+                } catch { alert("Üye çıkarılamadı."); }
+            }
+
+            if (adminBtn) {
+                try {
+                    const res = await fetch("/groups/members/make-admin", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
+                        body: JSON.stringify({ groupId, userId })
+                    });
+                    if (!res.ok) throw new Error();
+                    li.querySelector(".role-label").textContent = "Admin";
+                    adminBtn.remove();
+                } catch { alert("Admin yapma işlemi başarısız."); }
+            }
+        });
+
+        // Checklist toggle & silme (olay delegasyonu)
+        document.querySelectorAll('.checklist-items').forEach(container => {
+            // Toggle
+            container.addEventListener('click', async (e) => {
+                const trg = e.target.closest('.js-toggle, .js-toggle-area');
+                if (!trg) return;
+                const li = e.target.closest('.js-item');
+                const itemId = li?.dataset?.itemId;
+                if (!itemId) return;
+
+                const res = await fetch(`/checklists/items/${itemId}/toggle`, { method: 'PATCH', headers: { ...csrfHeaders() }});
+                if (!res.ok) return;
+                const state = await res.text();
+
+                const icon = li.querySelector('.js-toggle i.bi') || li.querySelector('i.bi');
+                const textEl = li.querySelector('.js-toggle-area') || li.querySelector('span');
+                const card = li.closest('.card');
+                const badgeCompleted = card.querySelector('.js-completed');
+                let count = parseInt(badgeCompleted.textContent || '0', 10);
+
+                if (state === 'completed') {
+                    li.classList.add('js-completed');
+                    icon.className = 'bi bi-check-circle-fill text-success';
+                    textEl.classList.add('text-decoration-line-through','text-muted');
+                    count++;
+                } else {
+                    li.classList.remove('js-completed');
+                    icon.className = 'bi bi-circle text-muted';
+                    textEl.classList.remove('text-decoration-line-through','text-muted');
+                    count--;
+                }
+                badgeCompleted.textContent = String(count);
+            });
+
+            // Sil
+            container.addEventListener('click', async (e) => {
+                const btn = e.target.closest('.js-delete-item');
+                if (!btn) return;
+                const li = e.target.closest('.js-item');
+                const itemId = li?.dataset?.itemId;
+                if (!itemId) return;
+                if (!confirm('Bu maddeyi silmek istiyor musun?')) return;
+
+                const res = await fetch(`/checklists/items/${itemId}`, { method: 'DELETE', headers: { ...csrfHeaders() }});
+                if (!res.ok && res.status !== 204) return;
+
+                const card = li.closest('.card');
+                const badgeCompleted = card.querySelector('.js-completed');
+                const badgeTotal = card.querySelector('.js-total');
+                let completed = parseInt(badgeCompleted.textContent || '0', 10);
+                let total = parseInt(badgeTotal.textContent || '0', 10);
+                if (li.classList.contains('js-completed')) completed = Math.max(0, completed - 1);
+                total = Math.max(0, total - 1);
+                badgeCompleted.textContent = String(completed);
+                badgeTotal.textContent = String(total);
+
+                li.remove();
+            });
+        });
+    });
+</script>
+</body>
+</html>
